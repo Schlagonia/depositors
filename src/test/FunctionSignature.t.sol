@@ -90,4 +90,49 @@ contract FunctionSignatureTest is Setup {
         assertEq(strategy.balanceOf(user), wad, "second balance");
         assertEq(strategy.balanceOf(keeper), 0, "keeper balance");
     }
+
+    function test_daiToUsdcSpecificFunctions() public {
+        // Test DAIToUSDC specific view functions
+        assertGt(strategy.depositLimit(), 0, "deposit limit");
+        assertGt(strategy.maxAcceptableFeeOutPSM(), 0, "max PSM fee");
+        assertGt(strategy.swapSlippageBPS(), 0, "swap slippage");
+        assertEq(strategy.VAULT(), 0xBe53A109B494E5c9f97b9Cd39Fe969BE68BF6204, "vault address");
+
+        // Test setter functions with management role
+        vm.startPrank(management);
+
+        // Test setDepositLimit
+        uint256 newLimit = 50e6 * 1e18;
+        strategy.setDepositLimit(newLimit);
+        assertEq(strategy.depositLimit(), newLimit, "new deposit limit");
+
+        // Test setMaxAcceptableFeeOutPSM
+        uint256 newMaxFee = 1e15; // 0.1%
+        strategy.setMaxAcceptableFeeOutPSM(newMaxFee);
+        assertEq(strategy.maxAcceptableFeeOutPSM(), newMaxFee, "new max fee");
+
+        // Test setSwapSlippageBPS
+        uint256 newSlippage = 100; // 1%
+        strategy.setSwapSlippageBPS(newSlippage);
+        assertEq(strategy.swapSlippageBPS(), newSlippage, "new slippage");
+
+        vm.stopPrank();
+
+        // Test that non-management cannot call these functions
+        vm.startPrank(user);
+
+        vm.expectRevert("!management");
+        strategy.setDepositLimit(newLimit);
+
+        vm.expectRevert("!management");
+        strategy.setMaxAcceptableFeeOutPSM(newMaxFee);
+
+        vm.expectRevert("!management");
+        strategy.setSwapSlippageBPS(newSlippage);
+
+        vm.expectRevert("!management");
+        strategy.emergencyWithdrawDirect(0, true, 0);
+
+        vm.stopPrank();
+    }
 }

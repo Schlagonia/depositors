@@ -4,8 +4,8 @@ pragma solidity ^0.8.18;
 import "forge-std/console2.sol";
 import {Test} from "forge-std/Test.sol";
 
-import {Strategy, ERC20} from "../../Strategy.sol";
-import {StrategyFactory} from "../../StrategyFactory.sol";
+import {DAIToUSDC} from "../../DAITOUSDC.sol";
+import {ERC20} from "@tokenized-strategy/BaseStrategy.sol";
 import {IStrategyInterface} from "../../interfaces/IStrategyInterface.sol";
 
 // Inherit the events so they can be checked if desired.
@@ -24,7 +24,8 @@ contract Setup is Test, IEvents {
     ERC20 public asset;
     IStrategyInterface public strategy;
 
-    StrategyFactory public strategyFactory;
+    // The vault address for DAIToUSDC strategy
+    address public constant vault = 0xBe53A109B494E5c9f97b9Cd39Fe969BE68BF6204;
 
     mapping(string => address) public tokenAddrs;
 
@@ -43,8 +44,8 @@ contract Setup is Test, IEvents {
     uint256 public MAX_BPS = 10_000;
 
     // Fuzz from $0.01 of 1e6 stable coins up to 1 trillion of a 1e18 coin
-    uint256 public maxFuzzAmount = 1e30;
-    uint256 public minFuzzAmount = 10_000;
+    uint256 public maxFuzzAmount = 10_000_000 * 1e18;
+    uint256 public minFuzzAmount = 1_000 * 1e18;
 
     // Default profit max unlock time is set for 10 days
     uint256 public profitMaxUnlockTime = 10 days;
@@ -58,13 +59,6 @@ contract Setup is Test, IEvents {
         // Set decimals
         decimals = asset.decimals();
 
-        strategyFactory = new StrategyFactory(
-            management,
-            performanceFeeRecipient,
-            keeper,
-            emergencyAdmin
-        );
-
         // Deploy strategy and set variables
         strategy = IStrategyInterface(setUpStrategy());
 
@@ -77,23 +71,31 @@ contract Setup is Test, IEvents {
         vm.label(management, "management");
         vm.label(address(strategy), "strategy");
         vm.label(performanceFeeRecipient, "performanceFeeRecipient");
+        vm.label(vault, "vault");
     }
 
     function setUpStrategy() public returns (address) {
-        // we save the strategy as a IStrategyInterface to give it the needed interface
-        IStrategyInterface _strategy = IStrategyInterface(
-            address(
-                strategyFactory.newStrategy(
-                    address(asset),
-                    "Tokenized Strategy"
-                )
-            )
-        );
+        // Deploy the DAIToUSDC strategy directly
+        address _strategyAddress = address(new DAIToUSDC(
+            address(asset),
+            "DAI To USDC Test Strategy",
+            vault
+        ));
 
+        IStrategyInterface _strategy = IStrategyInterface(_strategyAddress);
+
+        // The strategy is deployed with default management, so we need to set it up
+        // Set the necessary roles
+        _strategy.setPerformanceFeeRecipient(performanceFeeRecipient);
+        _strategy.setKeeper(keeper);
+        _strategy.setEmergencyAdmin(emergencyAdmin);
+        _strategy.setPendingManagement(management);
+
+        // Accept management
         vm.prank(management);
         _strategy.acceptManagement();
 
-        return address(_strategy);
+        return _strategyAddress;
     }
 
     function depositIntoStrategy(
