@@ -18,7 +18,6 @@ contract DAIToUSDC is BaseHealthCheck, UniswapV3Swapper {
     
     address private constant USDC = 0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48;
     address private constant PSM = 0xf6e72Db5454dd049d0788e411b06CfAF16853042; //LITE-PSM
-    address private constant pocket = 0x37305B1cD40574E4C5Ce33f8e8306Be057fD7341;
     address private constant pool = 0x5777d92f208679DB4b9778590Fa3CAB3aC9e2168;
 
     address public immutable VAULT;
@@ -88,14 +87,9 @@ contract DAIToUSDC is BaseHealthCheck, UniswapV3Swapper {
         uint256 currentBalance;
         if (!TokenizedStrategy.isShutdown()) {
             currentBalance = _balanceAsset();
-            if (currentBalance > 0 && availableDepositLimit(address(this)) > currentBalance) {
-                IPSM(PSM).buyGem(address(this), currentBalance / SCALER); //swap DAI --> USDC 1:1 through PSM (in USDC amount)
+            if (currentBalance > 1e18 && availableDepositLimit(address(this)) > currentBalance) {
+                _deployFunds(currentBalance);
             }
-        }
-
-        currentBalance = _balanceUSDC();
-        if (currentBalance > 0) {
-            IVault(VAULT).deposit(currentBalance, address(this)); //USDC --> VAULT
         }
 
         _totalAssets = _balanceAsset() + IVault(VAULT).convertToAssets(_balanceVault()) * SCALER;
