@@ -18,7 +18,6 @@ contract DAIToUSDC is BaseHealthCheck, UniswapV3Swapper {
     
     address private constant USDC = 0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48;
     address private constant PSM = 0xf6e72Db5454dd049d0788e411b06CfAF16853042; //LITE-PSM
-    address private constant pool = 0x5777d92f208679DB4b9778590Fa3CAB3aC9e2168;
 
     address public immutable VAULT;
     
@@ -37,9 +36,9 @@ contract DAIToUSDC is BaseHealthCheck, UniswapV3Swapper {
         _setUniFees(_asset, USDC, 100);
 
         //approvals:
-        ERC20(_asset).safeApprove(PSM, type(uint).max); //approve the PSM
-        ERC20(USDC).safeApprove(PSM, type(uint).max); //approve the PSM
-        ERC20(USDC).safeApprove(VAULT, type(uint).max);
+        ERC20(_asset).forceApprove(PSM, type(uint).max); //approve the PSM
+        ERC20(USDC).forceApprove(PSM, type(uint).max); //approve the PSM
+        ERC20(USDC).forceApprove(VAULT, type(uint).max);
     }
 
     /*//////////////////////////////////////////////////////////////
@@ -50,7 +49,7 @@ contract DAIToUSDC is BaseHealthCheck, UniswapV3Swapper {
         if (IPSM(PSM).tin() == 0 && IPSM(PSM).tout() == 0) { //only allow deposits if PSM fee in and fee out are 0
             uint256 totalDeposits = TokenizedStrategy.totalAssets();
             if (depositLimit > totalDeposits) {
-                return depositLimit - totalDeposits;
+                return _min(depositLimit - totalDeposits, IVault(VAULT).maxDeposit(address(this)) * SCALER);
             } else {
                 return 0;
             }
@@ -65,11 +64,7 @@ contract DAIToUSDC is BaseHealthCheck, UniswapV3Swapper {
     }
 
     function availableWithdrawLimit(address /*_owner*/) public view override returns (uint256) {
-        if (IPSM(PSM).tout() >= maxAcceptableFeeOutPSM) {
-            return _balanceAsset() + asset.balanceOf(pool);
-        } else {
-            return type(uint256).max;
-        }
+        return _balanceAsset() + IVault(VAULT).maxWithdraw(address(this)) * SCALER;
     }
 
     function _freeFunds(uint256 _amount) internal override {
@@ -79,20 +74,19 @@ contract DAIToUSDC is BaseHealthCheck, UniswapV3Swapper {
         if (feeOut >= maxAcceptableFeeOutPSM) { //if PSM fee is not 0
             _swapFrom(USDC, address(asset), amountUSDC, _amount * (MAX_BPS - swapSlippageBPS) / MAX_BPS); //swap USDC --> DAI through Uniswap (in USDC amount)
         } else {
-            IPSM(PSM).sellGem(address(this), amountUSDC); //swap DAI --> USDC 1:1 through PSM (in USDC amount). Need to account for fees that will be added on top.
+            IPSM(PSM).sellGem(address(this), amountUSDC); //swap USDC --> DAI 1:1 through PSM (in USDC amount). Need to account for fees that will be added on top.
         }
     }
 
     function _harvestAndReport() internal override returns (uint256 _totalAssets) {
-        uint256 currentBalance;
         if (!TokenizedStrategy.isShutdown()) {
-            currentBalance = _balanceAsset();
-            if (currentBalance > 1e18 && availableDepositLimit(address(this)) > currentBalance) {
+            uint256 currentBalance = _balanceAsset();
+            if (currentBalance > WAD && availableDepositLimit(address(this)) > currentBalance) {
                 _deployFunds(currentBalance);
             }
         }
 
-        _totalAssets = _balanceAsset() + IVault(VAULT).convertToAssets(_balanceVault()) * SCALER;
+        _totalAssets = _balanceAsset() + (_balanceUSDC() +IVault(VAULT).convertToAssets(_balanceVault())) * SCALER;
     }
 
     function _balanceAsset() internal view returns (uint256) {
@@ -125,6 +119,10 @@ contract DAIToUSDC is BaseHealthCheck, UniswapV3Swapper {
         swapSlippageBPS = _swapSlippageBPS;
     }
 
+    function _min(uint256 a, uint256 b) internal pure returns (uint256) {
+        return a < b ? a : b;
+    }
+
     /*//////////////////////////////////////////////////////////////
                 EMERGENCY
     //////////////////////////////////////////////////////////////*/
@@ -142,7 +140,7 @@ contract DAIToUSDC is BaseHealthCheck, UniswapV3Swapper {
     /// @param _sharesVault the amount of VAULT shares that should be redeemed.
     /// @param _usePSM Set this to true to use the PSM to swap (preferred). Otherwise this will use Uniswap to swap (emergency).
     /// @param _swapAmount Amount in USDC.
-    function emergencyWithdrawDirect(uint256 _sharesVault, bool _usePSM, uint256 _swapAmount) external onlyManagement {
+    function emergencyWithdrawDirect(uint256 _sharesVault, bool _usePSM, uint256 _swapAmount) external onlyEmergencyAuthorized {
         if (_sharesVault > 0) {
             uint256 currentBalance = _balanceVault();
             if (_sharesVault > currentBalance) {

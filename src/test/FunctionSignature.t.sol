@@ -130,7 +130,7 @@ contract FunctionSignatureTest is Setup {
         vm.expectRevert("!management");
         strategy.setSwapSlippageBPS(newSlippage);
 
-        vm.expectRevert("!management");
+        vm.expectRevert("!emergency authorized");
         strategy.emergencyWithdrawDirect(0, true, 0);
 
         vm.stopPrank();

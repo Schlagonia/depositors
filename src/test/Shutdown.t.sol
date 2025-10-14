@@ -139,4 +139,67 @@ contract ShutdownTest is Setup {
             "!final balance"
         );
     }
+
+    // Test that emergencyWithdrawDirect requires emergency authorization
+    function test_emergencyWithdrawDirectRequiresAuth() public {
+        uint256 _amount = minFuzzAmount * 10;
+
+        // Deposit into strategy
+        mintAndDepositIntoStrategy(strategy, user, _amount);
+
+        // Shutdown the strategy
+        vm.prank(emergencyAdmin);
+        strategy.shutdownStrategy();
+
+        // Test that unauthorized users cannot call emergencyWithdrawDirect
+        vm.prank(user);
+        vm.expectRevert("!emergency authorized");
+        strategy.emergencyWithdrawDirect(0, true, type(uint256).max);
+
+        // Test that keeper cannot call it
+        vm.prank(keeper);
+        vm.expectRevert("!emergency authorized");
+        strategy.emergencyWithdrawDirect(0, true, type(uint256).max);
+
+        // Test that management CAN call it (management is emergency authorized)
+        vm.prank(management);
+        strategy.emergencyWithdrawDirect(0, true, type(uint256).max); // Should not revert
+
+        // Test that emergencyAdmin CAN call it
+        vm.prank(emergencyAdmin);
+        strategy.emergencyWithdrawDirect(0, true, type(uint256).max); // Should not revert
+    }
+
+    // Test USDC balance is included in totalAssets
+    function test_totalAssetsIncludesUSDC() public {
+        uint256 depositAmount = minFuzzAmount * 10;
+
+        // Deposit into strategy
+        mintAndDepositIntoStrategy(strategy, user, depositAmount);
+
+        // Get initial total assets
+        uint256 initialAssets = strategy.totalAssets();
+        assertEq(initialAssets, depositAmount, "Initial assets should match deposit");
+
+        // Give strategy some USDC directly (simulating partial withdrawal from vault)
+        address USDC = 0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48;
+        uint256 usdcAmount = 1000e6; // 1000 USDC
+        deal(USDC, address(strategy), usdcAmount);
+
+        // Report to update totalAssets
+        vm.prank(keeper);
+        strategy.report();
+
+        // Total assets should now include USDC balance (converted to DAI scale)
+        uint256 newTotalAssets = strategy.totalAssets();
+        uint256 expectedIncrease = usdcAmount * 1e12; // Scale USDC to DAI decimals
+
+        // Allow for small rounding differences (up to 1 DAI)
+        assertApproxEqAbs(
+            newTotalAssets,
+            initialAssets + expectedIncrease,
+            1e18,
+            "Total assets should include USDC balance"
+        );
+    }
 }
