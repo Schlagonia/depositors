@@ -196,10 +196,8 @@ contract DAIToUSDC is BaseHealthCheck, UniswapV3Swapper {
         uint256 _swapAmount
     ) external onlyEmergencyAuthorized {
         if (_sharesVault > 0) {
-            uint256 currentBalance = _balanceOfVault();
-            if (_sharesVault > currentBalance) {
-                _sharesVault = currentBalance;
-            }
+            _sharesVault = Math.min(_sharesVault, _balanceOfVault());
+            
             IVault(VAULT).redeem(_sharesVault, address(this), address(this));
         }
         if (_swapAmount == 0) return;
