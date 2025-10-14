@@ -103,7 +103,7 @@ contract DAIToUSDC is BaseHealthCheck, UniswapV3Swapper {
                 USDC,
                 address(asset),
                 amountUSDC,
-                ((_amount * (MAX_BPS - swapSlippageBPS)) / MAX_BPS) * SCALER
+                ((amountUSDC * (MAX_BPS - swapSlippageBPS)) / MAX_BPS) * SCALER
             );
         } else {
             //swap USDC --> DAI 1:1 through PSM (in USDC amount).
