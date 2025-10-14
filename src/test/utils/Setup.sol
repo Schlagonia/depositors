@@ -76,11 +76,14 @@ contract Setup is Test, IEvents {
 
     function setUpStrategy() public returns (address) {
         // Deploy the DAIToUSDC strategy directly
-        address _strategyAddress = address(new DAIToUSDC(
-            address(asset),
-            "DAI To USDC Test Strategy",
-            vault
-        ));
+        address _strategyAddress = address(
+            new DAIToUSDC(
+                address(asset),
+                "DAI To USDC Test Strategy",
+                vault,
+                user
+            )
+        );
 
         IStrategyInterface _strategy = IStrategyInterface(_strategyAddress);
 

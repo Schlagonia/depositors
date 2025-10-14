@@ -179,7 +179,11 @@ contract ShutdownTest is Setup {
 
         // Get initial total assets
         uint256 initialAssets = strategy.totalAssets();
-        assertEq(initialAssets, depositAmount, "Initial assets should match deposit");
+        assertEq(
+            initialAssets,
+            depositAmount,
+            "Initial assets should match deposit"
+        );
 
         // Give strategy some USDC directly (simulating partial withdrawal from vault)
         address USDC = 0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48;

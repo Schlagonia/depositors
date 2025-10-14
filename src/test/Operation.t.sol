@@ -59,7 +59,7 @@ contract OperationTest is Setup {
         uint16 _profitFactor
     ) public {
         vm.assume(_amount > minFuzzAmount && _amount < maxFuzzAmount);
-        _profitFactor = uint16(bound(uint256(_profitFactor), 10, MAX_BPS-10));
+        _profitFactor = uint16(bound(uint256(_profitFactor), 10, MAX_BPS - 10));
 
         // Deposit into strategy
         mintAndDepositIntoStrategy(strategy, user, _amount);
@@ -101,7 +101,7 @@ contract OperationTest is Setup {
         uint16 _profitFactor
     ) public {
         vm.assume(_amount > minFuzzAmount && _amount < maxFuzzAmount);
-        _profitFactor = uint16(bound(uint256(_profitFactor), 10, MAX_BPS-10));
+        _profitFactor = uint16(bound(uint256(_profitFactor), 10, MAX_BPS - 10));
 
         // Set protocol fee to 0 and perf fee to 10%
         setFees(0, 1_000);
@@ -223,7 +223,11 @@ contract OperationTest is Setup {
 
         // The small amount should remain idle (not deployed to vault)
         // It should be at least the small amount we added
-        assertGe(idleBalanceAfter, smallAmount, "Small amount should remain idle");
+        assertGe(
+            idleBalanceAfter,
+            smallAmount,
+            "Small amount should remain idle"
+        );
     }
 
     // Test deposit limit respects vault maxDeposit
@@ -236,12 +240,20 @@ contract OperationTest is Setup {
 
         // If PSM fees are zero, deposit should be allowed
         uint256 psmTin = IPSM(0xf6e72Db5454dd049d0788e411b06CfAF16853042).tin();
-        uint256 psmTout = IPSM(0xf6e72Db5454dd049d0788e411b06CfAF16853042).tout();
+        uint256 psmTout = IPSM(0xf6e72Db5454dd049d0788e411b06CfAF16853042)
+            .tout();
 
         if (psmTin == 0 && psmTout == 0) {
-            assertTrue(depositLimit > 0, "Should allow deposits when PSM fees are zero");
+            assertTrue(
+                depositLimit > 0,
+                "Should allow deposits when PSM fees are zero"
+            );
         } else {
-            assertEq(depositLimit, 0, "Should block deposits when PSM fees are non-zero");
+            assertEq(
+                depositLimit,
+                0,
+                "Should block deposits when PSM fees are non-zero"
+            );
         }
     }
 
@@ -256,18 +268,26 @@ contract OperationTest is Setup {
         uint256 withdrawLimit = strategy.availableWithdrawLimit(user);
 
         // Withdraw limit should include both idle assets and vault withdrawable
-        assertTrue(withdrawLimit > 0, "Should have available withdraw limit after deposit");
+        assertTrue(
+            withdrawLimit > 0,
+            "Should have available withdraw limit after deposit"
+        );
 
         // The withdraw limit should be reasonable (may be affected by vault limits)
         // Just verify we can withdraw something
-        uint256 withdrawAmount = withdrawLimit > depositAmount ? depositAmount : withdrawLimit;
+        uint256 withdrawAmount = withdrawLimit > depositAmount
+            ? depositAmount
+            : withdrawLimit;
 
         if (withdrawAmount > 0) {
             vm.prank(user);
             strategy.redeem(withdrawAmount, user, user);
 
             // Verify the withdrawal worked
-            assertTrue(asset.balanceOf(user) > 0, "User should have received assets");
+            assertTrue(
+                asset.balanceOf(user) > 0,
+                "User should have received assets"
+            );
         }
     }
 }

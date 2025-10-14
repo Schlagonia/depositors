@@ -93,18 +93,16 @@ contract FunctionSignatureTest is Setup {
 
     function test_daiToUsdcSpecificFunctions() public {
         // Test DAIToUSDC specific view functions
-        assertGt(strategy.depositLimit(), 0, "deposit limit");
         assertGt(strategy.maxAcceptableFeeOutPSM(), 0, "max PSM fee");
         assertGt(strategy.swapSlippageBPS(), 0, "swap slippage");
-        assertEq(strategy.VAULT(), 0xBe53A109B494E5c9f97b9Cd39Fe969BE68BF6204, "vault address");
+        assertEq(
+            strategy.VAULT(),
+            0xBe53A109B494E5c9f97b9Cd39Fe969BE68BF6204,
+            "vault address"
+        );
 
         // Test setter functions with management role
         vm.startPrank(management);
-
-        // Test setDepositLimit
-        uint256 newLimit = 50e6 * 1e18;
-        strategy.setDepositLimit(newLimit);
-        assertEq(strategy.depositLimit(), newLimit, "new deposit limit");
 
         // Test setMaxAcceptableFeeOutPSM
         uint256 newMaxFee = 1e15; // 0.1%
@@ -120,9 +118,6 @@ contract FunctionSignatureTest is Setup {
 
         // Test that non-management cannot call these functions
         vm.startPrank(user);
-
-        vm.expectRevert("!management");
-        strategy.setDepositLimit(newLimit);
 
         vm.expectRevert("!management");
         strategy.setMaxAcceptableFeeOutPSM(newMaxFee);

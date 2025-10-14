@@ -12,13 +12,17 @@ contract DAIToUSDS is BaseHealthCheck {
 
     ///@notice The 4626 vault for USDS asset to farm.
     address public immutable vault;
-    
+
     address private constant DAI = 0x6B175474E89094C44Da98b954EedeAC495271d0F;
     address private constant USDS = 0xdC035D45d973E3EC169d2276DDab16f1e407384F;
-    address private constant DAI_USDS_EXCHANGER = 0x3225737a9Bbb6473CB4a45b7244ACa2BeFdB276A;
+    address private constant DAI_USDS_EXCHANGER =
+        0x3225737a9Bbb6473CB4a45b7244ACa2BeFdB276A;
     uint256 private constant ASSET_DUST = 100;
 
-    constructor(address _vault, string memory _name) BaseHealthCheck(DAI, _name) {
+    constructor(
+        address _vault,
+        string memory _name
+    ) BaseHealthCheck(DAI, _name) {
         require(IVault(_vault).asset() == USDS, "!asset");
         vault = _vault;
 
@@ -32,7 +36,9 @@ contract DAIToUSDS is BaseHealthCheck {
                 INTERNAL
     //////////////////////////////////////////////////////////////*/
 
-    function availableDepositLimit(address /*_owner*/) public view virtual override returns (uint256) {
+    function availableDepositLimit(
+        address /*_owner*/
+    ) public view virtual override returns (uint256) {
         return IVault(vault).maxDeposit(address(this));
     }
 
@@ -41,30 +47,46 @@ contract DAIToUSDS is BaseHealthCheck {
         IVault(vault).deposit(_amount, address(this)); //USDS --> vault
     }
 
-    function availableWithdrawLimit(address) public view virtual override returns (uint256) {
+    function availableWithdrawLimit(
+        address
+    ) public view virtual override returns (uint256) {
         return _balanceAsset() + _vaultsMaxWithdraw();
     }
 
     function _vaultsMaxWithdraw() internal view returns (uint256) {
-        return IVault(vault).convertToAssets(IVault(vault).maxRedeem(address(this)));
+        return
+            IVault(vault).convertToAssets(
+                IVault(vault).maxRedeem(address(this))
+            );
     }
 
     function _freeFunds(uint256 _amount) internal override {
         _amount = IVault(vault).previewWithdraw(_amount);
         _amount = _min(_amount, _balanceVault());
-        IExchange(DAI_USDS_EXCHANGER).usdsToDai(address(this), IVault(vault).redeem(_amount, address(this), address(this))); //vault --> USDS -- 1:1 --> DAI
+        IExchange(DAI_USDS_EXCHANGER).usdsToDai(
+            address(this),
+            IVault(vault).redeem(_amount, address(this), address(this))
+        ); //vault --> USDS -- 1:1 --> DAI
     }
 
-    function _harvestAndReport() internal override returns (uint256 _totalAssets) {
+    function _harvestAndReport()
+        internal
+        override
+        returns (uint256 _totalAssets)
+    {
         uint256 balance = _balanceAsset();
         if (TokenizedStrategy.isShutdown()) {
-            _totalAssets = balance + IVault(vault).convertToAssets(_balanceVault());
+            _totalAssets =
+                balance +
+                IVault(vault).convertToAssets(_balanceVault());
         } else {
             balance = _min(balance, availableDepositLimit(address(this)));
             if (balance > ASSET_DUST) {
                 _deployFunds(balance);
             }
-            _totalAssets = _balanceAsset() + IVault(vault).convertToAssets(_balanceVault());
+            _totalAssets =
+                _balanceAsset() +
+                IVault(vault).convertToAssets(_balanceVault());
         }
     }
 
