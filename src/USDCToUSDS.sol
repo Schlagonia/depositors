@@ -23,6 +23,8 @@ contract USDCToUSDS is BaseHealthCheck, UniswapV3Swapper {
     ///@notice Maximum acceptable swap slippage in case we are swapping through UniswapV3 instead of through PSM. (Depends also on maxAcceptableFeeOutPSM to initiate swap)
     uint256 public swapSlippageBPS; //in BPS
 
+    address public immutable DEPOSITOR;
+
     address private constant USDC = 0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48;
     address private constant DAI = 0x6B175474E89094C44Da98b954EedeAC495271d0F;
     address private constant USDS = 0xdC035D45d973E3EC169d2276DDab16f1e407384F;
@@ -37,8 +39,10 @@ contract USDCToUSDS is BaseHealthCheck, UniswapV3Swapper {
 
     constructor(
         address _vault,
-        string memory _name
+        string memory _name,
+        address _depositor
     ) BaseHealthCheck(USDC, _name) {
+        DEPOSITOR = _depositor;
         require(IVault(_vault).asset() == USDS, "!asset");
         vault = _vault;
         depositLimit = 100e6 * 1e6; //100M USDC deposit limit to start with
@@ -63,8 +67,10 @@ contract USDCToUSDS is BaseHealthCheck, UniswapV3Swapper {
     //////////////////////////////////////////////////////////////*/
 
     function availableDepositLimit(
-        address /*_owner*/
+        address _owner
     ) public view override returns (uint256) {
+        if (_owner != DEPOSITOR) return 0;
+
         if (IPSM(PSM).tin() == 0 && IPSM(PSM).tout() == 0) {
             //only allow deposits if PSM fee in and fee out are 0
             uint256 totalDeposits = TokenizedStrategy.totalAssets();
