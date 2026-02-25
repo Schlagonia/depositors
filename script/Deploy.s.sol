@@ -17,7 +17,7 @@ contract Deploy is Script {
 
     address public aprOracle = 0x1981AD9F44F2EA9aDd2dC4AD7D075c102C70aF92;
     address public commonReportTrigger = 0xf8dF17a35c88AbB25e83C92f9D293B4368b9D52D;
-    address public vault = 0x0868076663Bbc6638ceDd27704cc8F0Fa53d5b81;
+    address public vault = 0xa3931d71877C0E7a3148CB7Eb4463524FEc27fbD;
     address public depositor = 0x696d02Db93291651ED510704c9b286841d506987;
     address public usdc_one = 0xBe53A109B494E5c9f97b9Cd39Fe969BE68BF6204;
 
