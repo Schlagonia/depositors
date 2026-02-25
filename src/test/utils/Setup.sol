@@ -4,7 +4,7 @@ pragma solidity ^0.8.18;
 import "forge-std/console2.sol";
 import {Test} from "forge-std/Test.sol";
 
-import {DAIToUSDC} from "../../DAITOUSDC.sol";
+import {USDCToUSDS} from "../../USDCToUSDS.sol";
 import {ERC20} from "@tokenized-strategy/BaseStrategy.sol";
 import {IStrategyInterface} from "../../interfaces/IStrategyInterface.sol";
 
@@ -24,8 +24,8 @@ contract Setup is Test, IEvents {
     ERC20 public asset;
     IStrategyInterface public strategy;
 
-    // The vault address for DAIToUSDC strategy
-    address public constant vault = 0xBe53A109B494E5c9f97b9Cd39Fe969BE68BF6204;
+    // The vault address for USDCToUSDS strategy
+    address public constant vault = 0xa3931d71877C0E7a3148CB7Eb4463524FEc27fbD;
 
     mapping(string => address) public tokenAddrs;
 
@@ -44,8 +44,8 @@ contract Setup is Test, IEvents {
     uint256 public MAX_BPS = 10_000;
 
     // Fuzz from $0.01 of 1e6 stable coins up to 1 trillion of a 1e18 coin
-    uint256 public maxFuzzAmount = 10_000_000 * 1e18;
-    uint256 public minFuzzAmount = 1_000 * 1e18;
+    uint256 public maxFuzzAmount = 10_000_000 * 1e6;
+    uint256 public minFuzzAmount = 1_000 * 1e6;
 
     // Default profit max unlock time is set for 10 days
     uint256 public profitMaxUnlockTime = 10 days;
@@ -54,7 +54,7 @@ contract Setup is Test, IEvents {
         _setTokenAddrs();
 
         // Set asset
-        asset = ERC20(tokenAddrs["DAI"]);
+        asset = ERC20(tokenAddrs["USDC"]);
 
         // Set decimals
         decimals = asset.decimals();
@@ -77,12 +77,7 @@ contract Setup is Test, IEvents {
     function setUpStrategy() public returns (address) {
         // Deploy the DAIToUSDC strategy directly
         address _strategyAddress = address(
-            new DAIToUSDC(
-                address(asset),
-                "DAI To USDC Test Strategy",
-                vault,
-                user
-            )
+            new USDCToUSDS(address(vault), "USDC To sUSDS Test Strategy")
         );
 
         IStrategyInterface _strategy = IStrategyInterface(_strategyAddress);
@@ -93,6 +88,7 @@ contract Setup is Test, IEvents {
         _strategy.setKeeper(keeper);
         _strategy.setEmergencyAdmin(emergencyAdmin);
         _strategy.setPendingManagement(management);
+        _strategy.setAllowed(user, true);
 
         // Accept management
         vm.prank(management);

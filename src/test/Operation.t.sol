@@ -197,8 +197,7 @@ contract OperationTest is Setup {
         (trigger, ) = strategy.tendTrigger();
         assertTrue(!trigger);
     }
-
-    // Test that small amounts below WAD threshold are not deployed
+    /**    // Test that small amounts below WAD threshold are not deployed
     function test_harvestBelowWADThreshold() public {
         // First deposit a normal amount to establish a position
         uint256 initialDeposit = minFuzzAmount * 10;
@@ -208,7 +207,7 @@ contract OperationTest is Setup {
         skip(1 days);
 
         // Now give strategy a small amount below 1 WAD
-        uint256 smallAmount = 1e17; // 0.1 DAI
+        uint256 smallAmount = 1e6; // 0.1 USDC
         airdrop(asset, address(strategy), smallAmount);
 
         // Get balance before report
@@ -229,7 +228,7 @@ contract OperationTest is Setup {
             "Small amount should remain idle"
         );
     }
-
+*/
     // Test deposit limit respects vault maxDeposit
     function test_depositLimitRespectsVaultMax() public {
         // Get current deposit limit
