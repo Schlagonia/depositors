@@ -19,11 +19,23 @@ contract Deploy is Script {
     address public commonReportTrigger = 0xf8dF17a35c88AbB25e83C92f9D293B4368b9D52D;
     address public vault = 0xa3931d71877C0E7a3148CB7Eb4463524FEc27fbD;
     address public depositor = 0x696d02Db93291651ED510704c9b286841d506987;
+    address public usdc_one = 0xBe53A109B494E5c9f97b9Cd39Fe969BE68BF6204;
 
     function run() external {
         vm.startBroadcast();
 
-        USDCToUSDS usdcToUsds = new USDCToUSDS(vault, "USDC To sUSDS Depositor", depositor);
+        RemappingOracle remappingOracle = RemappingOracle(0x937fd1c92c06deC5deadAE1464eBD797c2509823);
+        console.log("Remapping Oracle deployed to ", address(remappingOracle));
+
+        //IAprOracle(aprOracle).setOracle(address(0x9e0A5943dFc1A85B48C191aa7c10487297aA675b), address(remappingOracle));
+        //IAprOracle(aprOracle).setOracle(address(0x48E66D65006007ef62B50735D070fc30d0242a93), address(remappingOracle));
+        //IAprOracle(aprOracle).setOracle(address(0xBc65ad17c5C0a2A4D159fa5a503f4992c7B545FE), address(remappingOracle));
+
+        //remappingOracle.setRemapping(address(0xBc65ad17c5C0a2A4D159fa5a503f4992c7B545FE), address(0x3F2dE801629116A83B9734bB72012A554e01CfC1));
+
+        USDCToUSDS usdcToUsds = new USDCToUSDS(vault, "USDC To SKY USDS Depositor");
+        usdcToUsds.setAllowed(depositor, true);
+        usdcToUsds.setAllowed(usdc_one, true);
         console.log("USDC To sUSDS Depositor deployed to ", address(usdcToUsds));
 
         IStrategyInterface(address(usdcToUsds)).setProfitMaxUnlockTime(0);
@@ -32,7 +44,7 @@ contract Deploy is Script {
         IStrategyInterface(address(usdcToUsds)).setKeeper(0x604e586F17cE106B64185A7a0d2c1Da5bAce711E);
         IStrategyInterface(address(usdcToUsds)).setPendingManagement(0x16388463d60FFE0661Cf7F1f31a7D658aC790ff7);
 
-        RemappingOracle remappingOracle = RemappingOracle(0x282fB12F1D498766ef93423E10D2F2Ece9dEc8Aa);
+        //RemappingOracle remappingOracle = RemappingOracle(0x282fB12F1D498766ef93423E10D2F2Ece9dEc8Aa);
         console.log("Remapping Oracle deployed to ", address(remappingOracle));
 
         IAprOracle(aprOracle).setOracle(address(usdcToUsds), address(remappingOracle));

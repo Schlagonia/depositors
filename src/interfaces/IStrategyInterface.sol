@@ -18,4 +18,6 @@ interface IStrategyInterface is IStrategy {
         bool _usePSM,
         uint256 _swapAmount
     ) external;
+    function setAllowed(address _address, bool _allowed) external;
+    function setReferralCode(uint16 _referralCode) external;
 }

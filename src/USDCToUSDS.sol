@@ -8,6 +8,14 @@ import {UniswapV3Swapper} from "@periphery/swappers/UniswapV3Swapper.sol";
 import {IPSM, IExchange} from "./interfaces/IPSM.sol";
 import {IStrategyInterface as IVault} from "./interfaces/IStrategyInterface.sol";
 
+interface IsUSDS is IVault {
+    function deposit(
+        uint256 assets,
+        address receiver,
+        uint16 referrer
+    ) external returns (uint256 shares);
+}
+
 contract USDCToUSDS is BaseHealthCheck, UniswapV3Swapper {
     using SafeERC20 for ERC20;
 
@@ -23,7 +31,9 @@ contract USDCToUSDS is BaseHealthCheck, UniswapV3Swapper {
     ///@notice Maximum acceptable swap slippage in case we are swapping through UniswapV3 instead of through PSM. (Depends also on maxAcceptableFeeOutPSM to initiate swap)
     uint256 public swapSlippageBPS; //in BPS
 
-    address public immutable DEPOSITOR;
+    uint16 public referralCode = 1007;
+
+    mapping(address => bool) public allowed;
 
     address private constant USDC = 0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48;
     address private constant DAI = 0x6B175474E89094C44Da98b954EedeAC495271d0F;
@@ -39,16 +49,16 @@ contract USDCToUSDS is BaseHealthCheck, UniswapV3Swapper {
 
     constructor(
         address _vault,
-        string memory _name,
-        address _depositor
+        string memory _name
     ) BaseHealthCheck(USDC, _name) {
-        DEPOSITOR = _depositor;
         require(IVault(_vault).asset() == USDS, "!asset");
         vault = _vault;
         depositLimit = 100e6 * 1e6; //100M USDC deposit limit to start with
         //use setMaxAcceptableFeeOutPSM(0) to force swap through Uniswap
         maxAcceptableFeeOutPSM = 5e14 + 1; //0.05% expressed in WAD. If the PSM fee out is equal or bigger than this amount, it is probably better to swap through the uniswap pool, accepting slippage.
         swapSlippageBPS = 50; //0.5% expressed in BPS. Allow a slippage of 0.5% for swapping through uniswap.
+
+        allowed[address(this)] = true;
 
         // Set uni swapper values
         base = USDC;
@@ -69,7 +79,7 @@ contract USDCToUSDS is BaseHealthCheck, UniswapV3Swapper {
     function availableDepositLimit(
         address _owner
     ) public view override returns (uint256) {
-        if (_owner != DEPOSITOR) return 0;
+        if (!allowed[_owner]) return 0;
 
         if (IPSM(PSM).tin() == 0 && IPSM(PSM).tout() == 0) {
             //only allow deposits if PSM fee in and fee out are 0
@@ -97,7 +107,7 @@ contract USDCToUSDS is BaseHealthCheck, UniswapV3Swapper {
             address(this),
             _amount * SCALER
         ); //DAI --> USDS 1:1
-        IVault(vault).deposit(_amount * SCALER, address(this)); //USDS --> vault
+        IsUSDS(vault).deposit(_amount * SCALER, address(this), referralCode); //USDS --> vault
     }
 
     function availableWithdrawLimit(
@@ -201,6 +211,25 @@ contract USDCToUSDS is BaseHealthCheck, UniswapV3Swapper {
     }
 
     /**
+     * @notice Set the allowed addresses to deposit into the strategy.
+     * @param _allowed the allowed addresses
+     */
+    function setAllowed(
+        address _address,
+        bool _allowed
+    ) external onlyManagement {
+        allowed[_address] = _allowed;
+    }
+
+    /**
+     * @notice Set the referral code for the USDS vault.
+     * @param _referralCode the referral code
+     */
+    function setReferralCode(uint16 _referralCode) external onlyManagement {
+        referralCode = _referralCode;
+    }
+
+    /**
      * @notice Set the maximum acceptable fee out of the PSM before we automatically switch to Uniswap swapping. Set this to 0 to force swapping through uniswap
      * @param _maxAcceptableFeeOutPSM the maximum fee in WAD (1e18)
      */
@@ -227,7 +256,7 @@ contract USDCToUSDS is BaseHealthCheck, UniswapV3Swapper {
      */
     function deployIdle() external onlyManagement {
         IExchange(DAI_USDS_EXCHANGER).daiToUsds(address(this), _balanceDAI()); //DAI --> USDS 1:1
-        IVault(vault).deposit(_balanceUSDS(), address(this)); //USDS --> vault
+        IsUSDS(vault).deposit(_balanceUSDS(), address(this), referralCode); //USDS --> vault
     }
 
     /*//////////////////////////////////////////////////////////////

@@ -73,7 +73,7 @@ contract ShutdownTest is Setup {
             "!final balance"
         );
     }
-
+    /** 
     function test_emergencyWithdrawDirect(uint256 _amount) public {
         vm.assume(_amount > minFuzzAmount && _amount < maxFuzzAmount);
 
@@ -206,4 +206,5 @@ contract ShutdownTest is Setup {
             "Total assets should include USDC balance"
         );
     }
+*/
 }

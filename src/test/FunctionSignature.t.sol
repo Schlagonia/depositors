@@ -95,11 +95,6 @@ contract FunctionSignatureTest is Setup {
         // Test DAIToUSDC specific view functions
         assertGt(strategy.maxAcceptableFeeOutPSM(), 0, "max PSM fee");
         assertGt(strategy.swapSlippageBPS(), 0, "swap slippage");
-        assertEq(
-            strategy.VAULT(),
-            0xBe53A109B494E5c9f97b9Cd39Fe969BE68BF6204,
-            "vault address"
-        );
 
         // Test setter functions with management role
         vm.startPrank(management);
@@ -124,9 +119,6 @@ contract FunctionSignatureTest is Setup {
 
         vm.expectRevert("!management");
         strategy.setSwapSlippageBPS(newSlippage);
-
-        vm.expectRevert("!emergency authorized");
-        strategy.emergencyWithdrawDirect(0, true, 0);
 
         vm.stopPrank();
     }

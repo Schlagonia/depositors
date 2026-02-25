@@ -16,6 +16,10 @@ interface IAprOracle {
         address _vault,
         int256 _delta
     ) external view returns (uint256);
+    function getStrategyApr(
+        address _strategy,
+        int256 _delta
+    ) external view returns (uint256);
 }
 
 contract RemappingOracle {
@@ -43,7 +47,7 @@ contract RemappingOracle {
             _delta = _delta * int256(10 ** (targetDecimals - baseDecimals));
         }
 
-        _apr = IAprOracle(APR_ORACLE).getWeightedAverageApr(vault, _delta);
+        _apr = IAprOracle(APR_ORACLE).getStrategyApr(vault, _delta);
     }
 
     function setRemapping(address _strategy, address _vault) external {
